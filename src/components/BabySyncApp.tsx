@@ -108,8 +108,27 @@ export function BabySyncApp() {
           pendingSyncCount={sync.pendingSyncCount}
           realtimeConnected={sync.realtimeConnected}
           supabaseConfigured={sync.supabaseConfigured}
-          onManualSync={() => void sync.syncOfflineQueue()}
+          onManualSync={() => {
+            void sync.syncOfflineQueue().then(() => sync.fetchAllFromSupabase());
+          }}
         />
+
+        {sync.syncError && (
+          <div className="px-3.5 pt-2">
+            <div className="max-w-lg mx-auto rounded-xl border border-rose-400/40 bg-rose-500/15 px-3 py-2 flex items-center justify-between gap-2 text-xs text-rose-200">
+              <span className="truncate">Sync error: {sync.syncError}</span>
+              <button
+                type="button"
+                onClick={() =>
+                  void sync.syncOfflineQueue().then(() => sync.fetchAllFromSupabase())
+                }
+                className="px-2.5 py-1 rounded-lg bg-rose-500/25 border border-rose-400/40 font-semibold shrink-0"
+              >
+                Retry
+              </button>
+            </div>
+          </div>
+        )}
 
         <SosBanner
           activeSos={sync.activeSos}

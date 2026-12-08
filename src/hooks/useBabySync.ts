@@ -127,6 +127,7 @@ export function useBabySync(activeParent: ParentRole) {
   );
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [realtimeConnected, setRealtimeConnected] = useState<boolean>(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   const supabaseConfigured = isSupabaseConfigured();
   const logsRef = useRef<BabyLog[]>(logs);
@@ -170,6 +171,19 @@ export function useBabySync(activeParent: ParentRole) {
         .limit(5),
       client.from('checklist_progress').select('*'),
     ]);
+
+    const firstError =
+      logsRes.error ||
+      tasksRes.error ||
+      remindersRes.error ||
+      sosRes.error ||
+      checklistRes.error;
+
+    if (firstError) {
+      setSyncError(`${firstError.code ?? 'Sync'}: ${firstError.message}`);
+    } else {
+      setSyncError(null);
+    }
 
     if (!logsRes.error && logsRes.data) {
       setLogs(sortLogsDesc(logsRes.data as BabyLog[]));
@@ -326,17 +340,36 @@ export function useBabySync(activeParent: ParentRole) {
         setRealtimeConnected(status === 'SUBSCRIBED');
       });
 
-    // Periodic queue flush fallback every 20s if pending items exist
-    const interval = window.setInterval(() => {
-      if (navigator.onLine && loadOfflineQueue().length > 0) {
-        void syncOfflineQueue();
+    // Re-sync whenever iOS Safari / Android PWA wakes up from lock screen or tab switch
+    const handleWakeSync = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) {
+        void syncOfflineQueue().then(() => fetchAllFromSupabase());
       }
-    }, 20000);
+    };
+    const handleFocus = () => {
+      if (navigator.onLine) {
+        void syncOfflineQueue().then(() => fetchAllFromSupabase());
+      }
+    };
+    document.addEventListener('visibilitychange', handleWakeSync);
+    window.addEventListener('focus', handleFocus);
+
+    // Periodic queue flush & mobile fallback poll every 15s when active
+    const interval = window.setInterval(() => {
+      if (!navigator.onLine) return;
+      if (loadOfflineQueue().length > 0) {
+        void syncOfflineQueue();
+      } else if (document.visibilityState === 'visible') {
+        void fetchAllFromSupabase();
+      }
+    }, 15000);
 
     return () => {
       cancelled = true;
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      document.removeEventListener('visibilitychange', handleWakeSync);
+      window.removeEventListener('focus', handleFocus);
       window.clearInterval(interval);
       void client.removeChannel(channel);
     };
@@ -362,22 +395,25 @@ export function useBabySync(activeParent: ParentRole) {
       }
 
       try {
-        let failed = false;
+        let writeError: { code?: string; message: string } | null = null;
         if (type === 'upsert' && payload) {
           const { error } = await client
             .from(table)
             .upsert(payload, { onConflict: 'id' });
-          failed = Boolean(error);
+          writeError = error;
         } else if (type === 'update' && payload) {
           const { error } = await client.from(table).update(payload).eq('id', id);
-          failed = Boolean(error);
+          writeError = error;
         } else if (type === 'delete') {
           const { error } = await client.from(table).delete().eq('id', id);
-          failed = Boolean(error);
+          writeError = error;
         }
-        if (failed) {
+        if (writeError) {
+          setSyncError(`${writeError.code ?? 'Sync'}: ${writeError.message}`);
           const nextQueue = enqueueOfflineOp({ table, type, id, payload });
           setPendingSyncCount(nextQueue.length);
+        } else {
+          setSyncError(null);
         }
       } catch {
         const nextQueue = enqueueOfflineOp({ table, type, id, payload });
@@ -665,7 +701,9 @@ export function useBabySync(activeParent: ParentRole) {
     pendingSyncCount,
     realtimeConnected,
     supabaseConfigured,
+    syncError,
     syncOfflineQueue,
+    fetchAllFromSupabase,
     addLog,
     deleteLog,
     addTask,

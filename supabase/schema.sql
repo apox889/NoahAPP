@@ -97,10 +97,18 @@ create table if not exists public.checklist_progress (
 );
 
 -- ==========================================
--- 6. ROW LEVEL SECURITY (RLS) POLICIES
+-- 6. TABLE PRIVILEGES & ROW LEVEL SECURITY (RLS)
 -- ==========================================
--- Note: BabySync uses a client-side 4-digit Family PIN gate with the Supabase anon key
--- for seamless 2-parent real-time sync without email/password friction during night feeds.
+-- Note: BabySync uses a client-side 4-digit Family PIN gate with the Supabase
+-- publishable/anon key for seamless 2-parent real-time sync.
+-- Postgres table-level GRANTs are required in addition to RLS policies.
+
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.logs to anon, authenticated;
+grant select, insert, update, delete on table public.tasks to anon, authenticated;
+grant select, insert, update, delete on table public.reminders to anon, authenticated;
+grant select, insert, update, delete on table public.sos_alerts to anon, authenticated;
+grant select, insert, update, delete on table public.checklist_progress to anon, authenticated;
 
 alter table public.logs enable row level security;
 alter table public.tasks enable row level security;
