@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+:root {
+  --bg-app: #090d16;
+  --bg-card: #111827;
+  --bg-card-soft: #161f33;
+  --bg-input: #0d1320;
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(148, 163, 184, 0.24);
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+}
+
+html.light {
+  --bg-app: #f4f6fb;
+  --bg-card: #ffffff;
+  --bg-card-soft: #eef2f9;
+  --bg-input: #f8fafc;
+  --border-subtle: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.18);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html,
+body {
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: contain;
+}
+
+/* Custom utility classes for theme surfaces */
+.surface-app {
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+}
+
+.surface-card {
+  background-color: var(--bg-card);
+  border-color: var(--border-subtle);
+}
+
+.surface-card-soft {
+  background-color: var(--bg-card-soft);
+  border-color: var(--border-subtle);
+}
+
+.surface-input {
+  background-color: var(--bg-input);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.text-primary {
+  color: var(--text-primary);
+}
+
+.text-secondary {
+  color: var(--text-secondary);
+}
+
+.text-muted {
+  color: var(--text-muted);
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+@keyframes softPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+.animate-soft-pulse {
+  animation: softPulse 2.4s ease-in-out infinite;
+}
